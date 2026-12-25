@@ -12,12 +12,12 @@ import sys
 from collections.abc import Callable
 from contextlib import closing
 
-from vicky.config import PROJECT_ROOT, load_memory_db_path, load_user_name
+from vicky.config import DATA_FOLDER, load_memory_db_path, load_user_name
 from vicky.core import MEMORY_THREAD, Companion
 from vicky.memory.db import connect
 from vicky.persona import Persona
 
-LOG_FILE = PROJECT_ROOT / "data" / "vicky.log"
+LOG_FILE = DATA_FOLDER / "vicky.log"
 HELP = (
     "Commands: /quit, /new (fresh conversation), /memories, /forget <id>, /forget all, "
     "/provider, /lang, /help"

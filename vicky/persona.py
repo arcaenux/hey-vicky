@@ -13,9 +13,16 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from vicky.config import PROJECT_ROOT
+from vicky.config import HOME, PROJECT_ROOT
 
-CHARACTER_FILE = PROJECT_ROOT / "character.md"
+
+def find_character(home: Path = HOME) -> Path:
+    """Your own character.md if you made one, or the one that comes with the program."""
+    own = home / "character.md"
+    return own if own.is_file() else PROJECT_ROOT / "character.md"
+
+
+CHARACTER_FILE = find_character()
 DEFAULT_LANGUAGE = "English"
 
 # Phrases that switch the language, matched case-insensitively.

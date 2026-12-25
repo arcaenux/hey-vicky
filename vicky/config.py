@@ -10,6 +10,7 @@ by PROVIDER_ORDER. A provider is a company that runs an LLM for us
 
 import logging
 import os
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -21,7 +22,26 @@ logger = logging.getLogger(__name__)
 # The project root is one folder above this file (vicky/config.py -> vicky/).
 # pathlib builds the path the right way on both Windows and Linux.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-ENV_FILE = PROJECT_ROOT / ".env"
+# The Windows app is one packed program. PyInstaller, which packs it, sets `sys.frozen`.
+INSTALLED = bool(getattr(sys, "frozen", False))
+
+
+def find_home(installed: bool, env: Mapping[str, str], windows: bool) -> Path:
+    """The folder for everything that is yours: settings, memories and downloaded voices.
+
+    In the project folder when you run the code. The installed app uses a folder of your
+    user account, because an update replaces everything in the program's own folder.
+    """
+    if not installed:
+        return PROJECT_ROOT
+    if windows:
+        return Path(env.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "HeyVicky"
+    return Path(env.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "hey-vicky"
+
+
+HOME = find_home(INSTALLED, os.environ, sys.platform == "win32")
+DATA_FOLDER = HOME / "data"
+ENV_FILE = HOME / ".env"
 
 
 @dataclass(frozen=True)
@@ -63,14 +83,14 @@ def load_env_file(path: Path = ENV_FILE) -> None:
 
 
 DEFAULT_USER_NAME = "friend"
-DEFAULT_MEMORY_DB = PROJECT_ROOT / "data" / "vicky.db"
-VOICE_FOLDER = PROJECT_ROOT / "data" / "voice"
+DEFAULT_MEMORY_DB = DATA_FOLDER / "vicky.db"
+VOICE_FOLDER = DATA_FOLDER / "voice"
 
 
 def load_memory_db_path(env: Mapping[str, str] | None = None) -> Path:
     """Where the memory database lives: MEMORY_DB from `.env`, or data/vicky.db.
 
-    A relative path is taken relative to the project folder, so it works
+    A relative path is taken relative to the folder with your data, so it works
     no matter which folder you start Vicky from.
     """
     if env is None:
@@ -80,7 +100,7 @@ def load_memory_db_path(env: Mapping[str, str] | None = None) -> Path:
     if not raw:
         return DEFAULT_MEMORY_DB
     path = Path(raw).expanduser()
-    return path if path.is_absolute() else PROJECT_ROOT / path
+    return path if path.is_absolute() else HOME / path
 
 
 def load_user_name(env: Mapping[str, str] | None = None) -> str:

@@ -9,11 +9,11 @@ import logging
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
-from vicky.config import PROJECT_ROOT
+from vicky.config import DATA_FOLDER
 
 logger = logging.getLogger(__name__)
 
-SETTINGS_FILE = PROJECT_ROOT / "data" / "settings.json"
+SETTINGS_FILE = DATA_FOLDER / "settings.json"
 
 
 @dataclass
