@@ -39,8 +39,8 @@ FALLBACK_LINE = "Ugh, I can't reach my brain right now. Give me a minute and try
 
 # What she says when there is no provider at all, usually the first time you start her.
 NO_KEY_LINE = (
-    "I don't have a key for an AI model yet, so I can't think. Copy .env.example to .env, "
-    "add a free key and start me again. The README shows how."
+    "I don't have a key for an AI model yet, so I can't think. Right-click me, choose "
+    "Name and key, and add a free one."
 )
 
 # A "factory" is a function that makes something. Tests swap in a factory
@@ -525,6 +525,25 @@ def log_usage(provider: ProviderSettings, usage: Usage | None) -> None:
 def _cached_providers() -> tuple[ProviderSettings, ...]:
     """Load providers from `.env` once and remember them (lru_cache)."""
     return tuple(load_providers())
+
+
+def forget_providers() -> None:
+    """Read the settings again before the next message, because a key was changed."""
+    _cached_providers.cache_clear()
+    _cached_memory_providers.cache_clear()
+
+
+def check_key(provider: ProviderSettings, client_factory: ClientFactory = make_client) -> bool | None:
+    """Does the service accept this key? None = we can't tell, for example without internet."""
+    try:
+        client_factory(provider).models.list()
+    except openai.APIStatusError as error:
+        # 401 and 403 mean "wrong key". Gemini says 400 for that.
+        return False if error.status_code in (400, 401, 403) else None
+    except Exception as error:  # noqa: BLE001 - never a reason to stop the setup
+        logger.warning("Couldn't check the key: %s", describe_error(error))
+        return None
+    return True
 
 
 def default_providers() -> list[ProviderSettings]:

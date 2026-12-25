@@ -15,7 +15,10 @@ from vicky.body.habits import Gadget
 from vicky.body.looks import LOOKS
 from vicky.body.motion import Body
 from vicky.body.other_windows import SUPPORTED
-from vicky.config import load_voice_settings
+from vicky.body.welcome import Welcome
+from vicky.brain import forget_providers
+from vicky.config import HOME, load_voice_settings
+from vicky.tools.computer import open_with_default
 from vicky.voice.kokoro import VOICE_CHOICES
 
 LOOK_AROUND_MS = 350  # how often she checks where your windows are (if she may)
@@ -64,6 +67,8 @@ class Menu:
         self.climb_action.setVisible(SUPPORTED)
         self.menu.addSeparator()
         self._add("Add a folder she may use…", self.add_folder)
+        self._add("Name and key…", self.change_setup)
+        self._add("Open the folder with her data", self.open_home)
         self.menu.addSeparator()
         self._add("Take a nap", self.nap)
         self.hide_action = self._add("Hide", self.toggle_hidden)
@@ -94,6 +99,16 @@ class Menu:
             self.settings.folders.append(str(folder))
             self.settings.save()
         self._announce(f"Got it. I can use the files in {folder.name or folder} now.")
+
+    def change_setup(self) -> None:
+        """Another name or key. The key works at once, the name from the next start."""
+        if Welcome(self.settings.look).exec():
+            forget_providers()
+            self._announce("Got it. If you changed your name, I'll use it from the next start.")
+
+    def open_home(self) -> None:
+        """Show the folder with your settings and her memories."""
+        open_with_default(HOME)
 
     def _add(self, text: str, action) -> QAction:
         item = self.menu.addAction(text)

@@ -9,18 +9,18 @@ import os
 import sys
 from dataclasses import replace
 
-from vicky.config import PROJECT_ROOT, VOICE_FOLDER, load_folders, load_voice_settings
+from vicky.config import DATA_FOLDER, VOICE_FOLDER, load_folders, load_voice_settings
 from vicky.settings import load_settings
 
-LOG_FILE = PROJECT_ROOT / "data" / "vicky.log"
+LOG_FILE = DATA_FOLDER / "vicky.log"
 QUICK_FOLDER = VOICE_FOLDER / "quick"
 EARS_FOLDER = VOICE_FOLDER / "ears"
-LOCK_FILE = PROJECT_ROOT / "data" / "vicky.lock"
+LOCK_FILE = DATA_FOLDER / "vicky.lock"
 
 
 def setup_logging() -> None:
     """Write everything to data/vicky.log. There may be no terminal to print to."""
-    LOG_FILE.parent.mkdir(exist_ok=True)
+    LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -84,8 +84,10 @@ def main() -> int:
     from PySide6.QtWidgets import QApplication
 
     from vicky.body.menu import make_icon
+    from vicky.body.welcome import Welcome
     from vicky.body.window import VickyWindow
     from vicky.body.worker import Mind
+    from vicky.first_start import needs_setup
     from vicky.tools.computer import own_folders
     from vicky.voice.files import ALL_EARS, missing_files
     from vicky.voice.hotkey import Hotkey
@@ -104,6 +106,8 @@ def main() -> int:
         return 0
 
     settings = load_settings()
+    if needs_setup():
+        Welcome(settings.look).exec()  # waits until you close it
     # One list for everybody: a folder you add in the menu works in the tools at once.
     folders = own_folders(";".join([load_folders(), *settings.folders]))
     mind = Mind(folders=folders)
