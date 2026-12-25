@@ -1,7 +1,9 @@
 # Third-party software and models
 
-Vicky's own code is licensed under GPL-3.0. These parts are not included in the repository. They are downloaded when you
-install or use them, and keep their own licences.
+Vicky's own code is licensed under GPL-3.0. The parts below keep their own licences.
+
+The libraries aren't in this repository. The Windows app contains them, with their licence texts in the folder
+`_internal/licenses`. The models are downloaded when she first needs them.
 
 ## Libraries
 
@@ -15,6 +17,7 @@ install or use them, and keep their own licences.
 | [onnx-asr](https://pypi.org/project/onnx-asr/) | Turns speech into text | MIT |
 | [sounddevice](https://pypi.org/project/sounddevice/) | Speakers and microphone | MIT |
 | [numpy](https://pypi.org/project/numpy/) | Fast maths | BSD-3-Clause |
+| [PyInstaller](https://pypi.org/project/pyinstaller/) | Packs the Windows app | GPL-2.0 or later, with an exception for packed apps |
 | [python-dotenv](https://pypi.org/project/python-dotenv/) | Reads `.env` | BSD-3-Clause |
 
 ## Models

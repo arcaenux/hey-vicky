@@ -1,0 +1,80 @@
+name: Windows app
+
+# Builds HeyVicky-Setup.exe. Start it by hand to try the app ("Run workflow" on the Actions
+# page). When a release is published, the installer is added to that release.
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Read the version
+        id: project
+        shell: bash
+        run: echo "version=$(uv version --short)" >> "$GITHUB_OUTPUT"
+      - name: The release must have the same version
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          VERSION: ${{ steps.project.outputs.version }}
+        run: test "$TAG" = "v$VERSION" || { echo "Tag $TAG, but pyproject.toml says $VERSION"; exit 1; }
+      - run: uv sync --locked --no-dev --group package
+      - run: uv run --no-sync python packaging/collect_licenses.py build/licenses
+      - run: uv run --no-sync pyinstaller --noconfirm packaging/hey-vicky.spec
+      - name: Try every part of the packed app
+        shell: pwsh
+        run: |
+          $app = Start-Process dist\HeyVicky\HeyVicky.exe "--check", "$pwd\report.txt" -PassThru
+          if (-not $app.WaitForExit(180000)) { $app.Kill(); throw "The app didn't answer" }
+          Get-Content report.txt
+          if ($app.ExitCode -ne 0) { throw "Something is missing in the app" }
+      - name: Make the installer
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.project.outputs.version }}
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Couldn't get Inno Setup" }
+          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
+          & $iscc.FullName "/DVersion=$env:VERSION" packaging\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "The installer wasn't made" }
+      - name: Install it and try it again
+        shell: pwsh
+        run: |
+          Start-Process dist\HeyVicky-Setup.exe "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\Hey Vicky\HeyVicky.exe"
+          $app = Start-Process $exe "--check", "$pwd\installed.txt" -PassThru
+          if (-not $app.WaitForExit(180000)) { $app.Kill(); throw "The app didn't answer" }
+          Get-Content installed.txt
+          if ($app.ExitCode -ne 0) { throw "The installed app doesn't work" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HeyVicky-Setup
+          path: dist/HeyVicky-Setup.exe
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # only this small job may change the release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: HeyVicky-Setup
+      - run: sha256sum HeyVicky-Setup.exe > HeyVicky-Setup.exe.sha256
+      - run: gh release upload "$TAG" HeyVicky-Setup.exe HeyVicky-Setup.exe.sha256 --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}

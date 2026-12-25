@@ -1,6 +1,6 @@
 [project]
 name = "hey-vicky"
-version = "0.1.0"
+version = "0.2.0"
 description = "A desktop companion who walks around your screen, talks with you, remembers and helps."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -27,6 +27,9 @@ Issues = "https://github.com/arcaenux/hey-vicky/issues"
 dev = [
     "pytest>=9.2.0",
     "ruff>=0.15",
+]
+package = [
+    "pyinstaller>=6.15",  # packs the Windows app
 ]
 
 [tool.pytest.ini_options]

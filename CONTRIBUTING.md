@@ -14,6 +14,14 @@ uv run ruff format .       # tidy the layout
 
 On Linux without a screen, put `QT_QPA_PLATFORM=offscreen` in front of the test command.
 
+## The Windows app
+
+The folder `packaging` holds the recipes for `HeyVicky-Setup.exe`, and GitHub builds it. To try it, open **Actions**, then
+**Windows app**, and choose **Run workflow**. The installer is at the bottom of the finished run.
+
+For a new version, change it with `uv version 0.3.0`, push, and publish a release with the tag `v0.3.0`. The installer is
+added to the release by itself.
+
 ## Rules of the code
 
 - **One way in.** Every message goes through `core.py`, and only `brain.py` talks to an AI model.
