@@ -1,0 +1,19 @@
+# Secrets - API keys live here, never commit it
+.env
+
+# Local data: memory database, logs (stays on this machine)
+data/*
+!data/.gitkeep
+
+# Python build/cache files
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Virtual environment created by uv
+.venv/
+
+# Tools
+.ruff_cache/
+.idea/
+.vscode/
